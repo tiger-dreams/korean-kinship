@@ -25,10 +25,26 @@ npm install @jeongpd/korean-kinship
 import { resolve } from '@jeongpd/korean-kinship';
 
 resolve(['father', 'olderBro', 'spouse']);
-// → { label: '큰어머니', reverseLabel: '조카', chon: 3, formal: '백모', source: 'golden' }
+// → {
+//     path: ['father', 'olderBro', 'spouse'],
+//     label: '큰어머니',
+//     reverseLabel: '조카',
+//     chon: 3,
+//     formal: '백모',
+//     note: '큰아버지의 아내',
+//     source: 'golden'
+//   }
 
 resolve(['spouse'], { selfGender: 'F' });
-// → { label: '남편', reverseLabel: '아내', chon: 0, source: 'golden' }
+// → {
+//     path: ['spouse'],
+//     label: '남편',
+//     reverseLabel: '아내',
+//     chon: 0,
+//     formal: '부군',
+//     note: '인척',
+//     source: 'golden'
+//   }
 ```
 
 A relation path is an ordered array built from these 9 base relations:
@@ -41,11 +57,13 @@ Chain them to describe any relative — `['mother', 'olderSis', 'spouse']` is "�
 
 | field | meaning |
 |---|---|
+| `path` | the input path echoed back |
 | `label` | the kinship term |
 | `reverseLabel` | what that relative would call you back (when known) |
 | `chon` | 촌수 — degree of kinship |
 | `relationClass` | `'blood'` or `'inlaw'` (omitted for direct entries where it isn't tracked) |
 | `formal` | a more formal/written variant of the term, where one exists |
+| `note` | a short usage note (present on golden-table entries, omitted elsewhere) |
 | `source` | `'golden'` (exact match against 145 validated real-usage entries), `'fallback-table'`, or `'generic'` (computed pattern for anything past common terminology) |
 
 `opts.selfGender` (`'M'` or `'F'`) disambiguates terms that depend on the speaker's own
