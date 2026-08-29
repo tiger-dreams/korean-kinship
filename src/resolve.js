@@ -78,7 +78,11 @@ export function resolve(path, opts = {}) {
         ? pickBySelfGender({ M: exact.rev_M, F: exact.rev_F }, selfGender)
         : undefined,
       chon: exact.chon,
-      formal: exact.formal,
+      formal: exact.formal !== undefined
+        ? exact.formal
+        : (exact.formal_M !== undefined || exact.formal_F !== undefined
+          ? pickBySelfGender({ M: exact.formal_M, F: exact.formal_F }, selfGender)
+          : undefined),
       note: exact.note,
       source: 'golden',
     };

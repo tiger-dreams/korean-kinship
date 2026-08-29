@@ -41,6 +41,12 @@ test('resolve() applies the close-in-law chon-cutoff rule for a fallback path', 
   assert.equal(result.chon, 0);
 });
 
+test('resolve() picks the gender-split formal_M/formal_F variant when present', () => {
+  // "spouse" carries formal_M: '부인', formal_F: '부군' instead of a plain `formal`.
+  assert.equal(resolve(['spouse'], { selfGender: 'F' }).formal, '부군');
+  assert.equal(resolve(['spouse'], { selfGender: 'M' }).formal, '부인');
+});
+
 test('resolve() throws on an unknown relation id', () => {
   assert.throws(() => resolve(['father', 'grandpa']), /Unknown relation id/);
 });
