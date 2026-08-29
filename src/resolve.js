@@ -28,6 +28,10 @@ function walkPath(path) {
   let relationClass = 'blood';
   let olderYounger = null;
   let side = null;
+  // Gender of the person the path lands on. Every primitive but `spouse` fixes it
+  // outright; a spouse hop flips it (null stays null — a path of nothing but spouse
+  // hops has no gendered person to anchor on).
+  let terminalGender = null;
 
   for (const id of path) {
     const rel = PRIMITIVES[id];
@@ -44,8 +48,12 @@ function walkPath(path) {
         bloodChonAtFirstSpouse = bloodChonSoFar;
       }
       relationClass = 'inlaw';
+      if (terminalGender !== null) {
+        terminalGender = terminalGender === 'M' ? 'F' : 'M';
+      }
     } else {
       bloodChonSoFar += rel.edgeCost;
+      terminalGender = rel.gender;
     }
 
     if (side === null) {
@@ -58,7 +66,7 @@ function walkPath(path) {
     ? ((spouseHops > 1 || bloodChonAtFirstSpouse <= 2) ? 0 : bloodChonAtFirstSpouse)
     : chonEdges;
 
-  return { generationDelta, relationClass, olderYounger, side, chon };
+  return { generationDelta, relationClass, olderYounger, side, chon, terminalGender };
 }
 
 function descriptorKey({ generationDelta, relationClass, olderYounger, side }) {

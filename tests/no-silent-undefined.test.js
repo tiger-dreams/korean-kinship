@@ -16,6 +16,8 @@ function assertUsableLabel(result, path, selfGender) {
   assert.equal(typeof result.label, 'string', `${at}: label is not a string`);
   assert.ok(result.label.length > 0, `${at}: label is empty`);
   assert.ok(!/undefined|NaN/.test(result.label), `${at}: label leaks "${result.label}"`);
+  // chon 0 means "close family, no numeral" in this codebase — never rendered.
+  assert.ok(!result.label.includes('0촌'), `${at}: label renders "0촌" in "${result.label}"`);
   assert.equal(typeof result.chon, 'number', `${at}: chon is not a number`);
   assert.ok(Number.isFinite(result.chon), `${at}: chon is not finite`);
 }
