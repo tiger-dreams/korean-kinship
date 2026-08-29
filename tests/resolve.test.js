@@ -8,7 +8,24 @@ test('resolve() returns an exact golden-table match verbatim', () => {
   assert.equal(result.label, '큰어머니');
   assert.equal(result.chon, 3);
   assert.equal(result.formal, '백모');
+  assert.equal(result.relationClass, 'inlaw');
   assert.equal(result.source, 'golden');
+});
+
+test('golden-table results carry relationClass too', () => {
+  assert.equal(resolve(['spouse', 'father']).relationClass, 'inlaw');
+  assert.equal(resolve(['son', 'spouse']).relationClass, 'inlaw');
+  assert.equal(resolve(['father']).relationClass, 'blood');
+  assert.equal(resolve(['mother', 'olderSis', 'son']).relationClass, 'blood');
+
+  // No golden entry may leave relationClass unset.
+  for (const pathKey of Object.keys(GOLDEN_TERMS)) {
+    const { relationClass } = resolve(pathKey.split('.'));
+    assert.ok(
+      relationClass === 'inlaw' || relationClass === 'blood',
+      `${pathKey}: relationClass is ${relationClass}`
+    );
+  }
 });
 
 test('resolve() picks the F-keyed label when selfGender is F', () => {

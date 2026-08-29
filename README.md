@@ -32,6 +32,7 @@ resolve(['father', 'olderBro', 'spouse']);
 //     chon: 3,
 //     formal: '백모',
 //     note: '큰아버지의 아내',
+//     relationClass: 'inlaw',
 //     source: 'golden'
 //   }
 
@@ -43,6 +44,7 @@ resolve(['spouse'], { selfGender: 'F' });
 //     chon: 0,
 //     formal: '부군',
 //     note: '인척',
+//     relationClass: 'inlaw',
 //     source: 'golden'
 //   }
 ```
@@ -61,7 +63,7 @@ Chain them to describe any relative — `['mother', 'olderSis', 'spouse']` is "�
 | `label` | the kinship term |
 | `reverseLabel` | what that relative would call you back (when known) |
 | `chon` | 촌수 — degree of kinship |
-| `relationClass` | `'blood'` or `'inlaw'` (omitted for direct entries where it isn't tracked) |
+| `relationClass` | `'blood'` or `'inlaw'` — any spouse hop in the path makes it `'inlaw'` |
 | `formal` | a more formal/written variant of the term, where one exists |
 | `note` | a short usage note (present on golden-table entries, omitted elsewhere) |
 | `source` | `'golden'` (exact match against 145 validated real-usage entries), `'fallback-table'`, or `'generic'` (computed pattern for anything past common terminology) |

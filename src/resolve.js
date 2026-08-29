@@ -105,6 +105,9 @@ export function resolve(path, opts = {}) {
           ? pickBySelfGender({ M: exact.formal_M, F: exact.formal_F }, selfGender)
           : undefined),
       note: exact.note,
+      // Golden entries don't record it, but the same rule the compositional path uses
+      // applies: any spouse hop anywhere in the chain makes it an in-law relation.
+      relationClass: path.includes('spouse') ? 'inlaw' : 'blood',
       source: 'golden',
     };
   }
