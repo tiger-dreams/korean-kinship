@@ -71,6 +71,53 @@ Chain them to describe any relative — `['mother', 'olderSis', 'spouse']` is "�
 `opts.selfGender` (`'M'` or `'F'`) disambiguates terms that depend on the speaker's own
 gender — e.g. your spouse is 아내 if you're male, 남편 if you're female.
 
+## Other exports
+
+Alongside `resolve`, the package exports the underlying data so you can drive your own
+UI off it directly rather than through the function.
+
+### `relationIds`
+
+The array of the 9 valid relation ids, in a sensible display order — everything
+`resolve()` will accept in a path. Useful for building a relation picker; this is
+exactly what the bundled demo does:
+
+```js
+import { relationIds } from '@jeongpd/korean-kinship';
+
+relationIds;
+// → ['father', 'mother', 'olderBro', 'olderSis', 'youngerBro', 'youngerSis',
+//    'son', 'daughter', 'spouse']
+
+for (const id of relationIds) {
+  const option = document.createElement('option');
+  option.value = id;
+  option.textContent = LABELS[id]; // your own Korean display labels
+  picker.appendChild(option);
+}
+```
+
+See [`demo/demo.js`](./demo/demo.js) for the full version.
+
+### `termTable`
+
+The raw 145-entry golden table, keyed by dot-joined relation path, with each entry's
+original fields intact (`M`, `F`, `rev_M`, `rev_F`, `formal`/`formal_M`/`formal_F`,
+`chon`, `note`). Handy for inspecting the data, generating your own lookup structures,
+or rendering a browsable table of every known relationship:
+
+```js
+import { termTable } from '@jeongpd/korean-kinship';
+
+termTable['father.olderBro.spouse'];
+// → { M: '큰어머니', F: '큰어머니', rev_M: '조카', rev_F: '조카',
+//     formal: '백모', chon: 3, note: '큰아버지의 아내' }
+
+Object.keys(termTable).length; // → 145
+```
+
+It's plain data with no behavior attached — treat it as read-only.
+
 ## Where this data comes from
 
 The core ~145 relationship entries aren't guessed — they're ported from a real, live
