@@ -93,7 +93,7 @@ export function resolve(path, opts = {}) {
   const exact = GOLDEN_TERMS[path.join('.')];
   if (exact) {
     return {
-      path,
+      path: [...path],
       label: pickBySelfGender(exact, selfGender),
       reverseLabel: exact.rev_M !== undefined
         ? pickBySelfGender({ M: exact.rev_M, F: exact.rev_F }, selfGender)
@@ -117,7 +117,7 @@ export function resolve(path, opts = {}) {
   const fallback = FALLBACK_TERMS[key];
   if (fallback) {
     return {
-      path,
+      path: [...path],
       label: pickBySelfGender(fallback, selfGender),
       reverseLabel: fallback.rev_M !== undefined
         ? pickBySelfGender({ M: fallback.rev_M, F: fallback.rev_F }, selfGender)
@@ -129,7 +129,7 @@ export function resolve(path, opts = {}) {
   }
 
   return {
-    path,
+    path: [...path],
     label: genericFallback(descriptor),
     chon: descriptor.chon,
     relationClass: descriptor.relationClass,

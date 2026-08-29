@@ -113,3 +113,18 @@ test('the compositional chon rule reproduces every golden spouse entry', () => {
     assert.equal(walked.chon, expected.chon, `${pathKey}: computed chon mismatch`);
   }
 });
+
+test('resolve() returns a copy of the path, not the caller\'s own array', () => {
+  const goldenInput = ['father', 'olderBro', 'spouse'];
+  const golden = resolve(goldenInput);
+  assert.notEqual(golden.path, goldenInput, 'golden branch returned the input by reference');
+  goldenInput.push('son');
+  goldenInput[0] = 'mother';
+  assert.deepEqual(golden.path, ['father', 'olderBro', 'spouse']);
+
+  const genericInput = ['father', 'father', 'father', 'father', 'father'];
+  const generic = resolve(genericInput);
+  assert.notEqual(generic.path, genericInput, 'generic branch returned the input by reference');
+  genericInput.length = 0;
+  assert.deepEqual(generic.path, ['father', 'father', 'father', 'father', 'father']);
+});
