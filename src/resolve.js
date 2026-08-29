@@ -29,7 +29,6 @@ export function walkPath(path) {
   let firstSpouseIndex = null;
   let relationClass = 'blood';
   let olderYounger = null;
-  let side = null;
   // Gender of the person the path lands on. Every primitive but `spouse` fixes it
   // outright; a spouse hop flips it (null stays null — a path of nothing but spouse
   // hops has no gendered person to anchor on).
@@ -57,11 +56,6 @@ export function walkPath(path) {
       bloodChonSoFar += rel.edgeCost;
       terminalGender = rel.gender;
     }
-
-    if (side === null) {
-      if (id === 'father') side = 'paternal';
-      else if (id === 'mother') side = 'maternal';
-    }
   }
 
   // In-law 촌수 is not the blood chon carried through. Korean puts no number on a
@@ -79,11 +73,17 @@ export function walkPath(path) {
     ? ((hopsAfterFirstSpouse > 0 || bloodChonAtFirstSpouse <= 2) ? 0 : bloodChonAtFirstSpouse)
     : chonEdges;
 
-  return { generationDelta, relationClass, olderYounger, side, chon, terminalGender };
+  return { generationDelta, relationClass, olderYounger, chon, terminalGender };
 }
 
-function descriptorKey({ generationDelta, relationClass, olderYounger, side }) {
-  return [generationDelta, relationClass, olderYounger ?? '-', side ?? '-'].join('|');
+// The descriptor key deliberately omits 친가/외가/처가/시가 `side`. Detecting it
+// correctly means finding the first hop that branches off the direct blood line (and
+// 처가 vs 시가 depends on opts.selfGender) — the previous implementation instead took
+// any father/mother hop at any position, which mis-tagged 사돈 paths like
+// son.spouse.father as 'paternal'. FALLBACK_TERMS is empty, so no entry needs side
+// yet; add it here, correctly, alongside the first Tier-2 entry that actually keys on it.
+function descriptorKey({ generationDelta, relationClass, olderYounger }) {
+  return [generationDelta, relationClass, olderYounger ?? '-'].join('|');
 }
 
 export function resolve(path, opts = {}) {
