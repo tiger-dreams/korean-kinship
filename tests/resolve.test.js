@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { resolve } from '../src/resolve.js';
+import { resolve, walkPath } from '../src/resolve.js';
+import { GOLDEN_TERMS } from '../src/data/golden-terms.js';
 
 test('resolve() returns an exact golden-table match verbatim', () => {
   const result = resolve(['father', 'olderBro', 'spouse']);
@@ -53,4 +54,45 @@ test('resolve() throws on an unknown relation id', () => {
 
 test('resolve() throws on an empty path', () => {
   assert.throws(() => resolve([]), /non-empty/);
+});
+
+test('the in-law chon cutoff zeroes any relation reached past the first spouse hop', () => {
+  // 아버지의 형의 아들의 아내의 아버지 — my cousin's wife's father, an unambiguous
+  // 사돈. The chain leaves my family at the spouse hop, so Korean puts no number on
+  // it, even though the blood chon up to that hop was 4.
+  const sadon = resolve(['father', 'olderBro', 'son', 'spouse', 'father']);
+  assert.equal(sadon.relationClass, 'inlaw');
+  assert.equal(sadon.chon, 0);
+
+  // Same shape from the other direction: my son's wife's father's brother.
+  const sadonSibling = resolve(['son', 'spouse', 'father', 'olderBro']);
+  assert.equal(sadonSibling.relationClass, 'inlaw');
+  assert.equal(sadonSibling.chon, 0);
+
+  // Two spouse hops, the case the old rule did catch — still 0.
+  const twoSpouseHops = resolve(['father', 'father', 'olderBro', 'son', 'spouse', 'spouse']);
+  assert.equal(twoSpouseHops.chon, 0);
+});
+
+test('a spouse hop onto a distant blood relative still keeps that relative\'s chon', () => {
+  // 할아버지의 형의 아들의 아내 — the spouse hop is last, onto a 5촌 blood relative,
+  // so the 5촌 number carries (same convention as 큰아버지 3촌 → 큰어머니 3촌).
+  const result = resolve(['father', 'father', 'olderBro', 'son', 'spouse']);
+  assert.equal(result.relationClass, 'inlaw');
+  assert.equal(result.chon, 5);
+});
+
+test('the compositional chon rule reproduces every golden spouse entry', () => {
+  // The golden table short-circuits resolve(), so these 45 entries never exercise
+  // walkPath() in normal use — assert directly that the rule agrees with them anyway,
+  // since they are the ground truth the rule was derived from.
+  const spousePaths = Object.keys(GOLDEN_TERMS).filter((k) => k.split('.').includes('spouse'));
+  assert.equal(spousePaths.length, 45);
+
+  for (const pathKey of spousePaths) {
+    const expected = GOLDEN_TERMS[pathKey];
+    const walked = walkPath(pathKey.split('.'));
+    assert.equal(walked.relationClass, 'inlaw', `${pathKey}: expected inlaw`);
+    assert.equal(walked.chon, expected.chon, `${pathKey}: computed chon mismatch`);
+  }
 });

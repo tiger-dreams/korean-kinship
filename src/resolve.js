@@ -19,12 +19,14 @@ function pickBySelfGender(record, selfGender) {
   return record.M ?? record.F;
 }
 
-function walkPath(path) {
+// Exported for the compositional-rule tests only — not re-exported from src/index.js,
+// and package `exports` blocks deep imports, so this is not public API.
+export function walkPath(path) {
   let generationDelta = 0;
   let chonEdges = 0;
   let bloodChonSoFar = 0;
   let bloodChonAtFirstSpouse = null;
-  let spouseHops = 0;
+  let firstSpouseIndex = null;
   let relationClass = 'blood';
   let olderYounger = null;
   let side = null;
@@ -33,7 +35,7 @@ function walkPath(path) {
   // hops has no gendered person to anchor on).
   let terminalGender = null;
 
-  for (const id of path) {
+  for (const [index, id] of path.entries()) {
     const rel = PRIMITIVES[id];
     generationDelta += rel.generationDelta;
     chonEdges += rel.edgeCost;
@@ -43,8 +45,8 @@ function walkPath(path) {
     }
 
     if (rel.category === 'spouse') {
-      spouseHops += 1;
-      if (bloodChonAtFirstSpouse === null) {
+      if (firstSpouseIndex === null) {
+        firstSpouseIndex = index;
         bloodChonAtFirstSpouse = bloodChonSoFar;
       }
       relationClass = 'inlaw';
@@ -62,8 +64,19 @@ function walkPath(path) {
     }
   }
 
+  // In-law 촌수 is not the blood chon carried through. Korean puts no number on a
+  // relation once the chain crosses into another family: any hop *after* the first
+  // spouse hop (a second marriage link, or a blood hop taken from the spouse's own
+  // family — 사돈 territory) reports chon 0, as does a spouse hop onto a close blood
+  // relative (chon ≤ 2 at that point: self, child, sibling). Only a spouse hop onto a
+  // distant blood relative with nothing after it keeps that relative's own chon
+  // (큰아버지 3촌 → 큰어머니 3촌).
+  const hopsAfterFirstSpouse = firstSpouseIndex === null
+    ? 0
+    : path.length - 1 - firstSpouseIndex;
+
   const chon = relationClass === 'inlaw'
-    ? ((spouseHops > 1 || bloodChonAtFirstSpouse <= 2) ? 0 : bloodChonAtFirstSpouse)
+    ? ((hopsAfterFirstSpouse > 0 || bloodChonAtFirstSpouse <= 2) ? 0 : bloodChonAtFirstSpouse)
     : chonEdges;
 
   return { generationDelta, relationClass, olderYounger, side, chon, terminalGender };
