@@ -91,10 +91,10 @@ test('genericFallback never renders "0촌" — chon 0 in-laws drop the numeral',
   const closeInlaw = (generationDelta, terminalGender) =>
     genericFallback({ chon: 0, generationDelta, relationClass: 'inlaw', terminalGender });
 
-  assert.equal(closeInlaw(1, 'M'), '가까운 인척 아저씨');
-  assert.equal(closeInlaw(1, 'F'), '가까운 인척 아주머니');
-  assert.equal(closeInlaw(0, 'F'), '가까운 인척 자매');
-  assert.equal(closeInlaw(-1, 'M'), '가까운 인척 조카');
+  assert.equal(closeInlaw(1, 'M'), '인척 아저씨');
+  assert.equal(closeInlaw(1, 'F'), '인척 아주머니');
+  assert.equal(closeInlaw(0, 'F'), '인척 자매');
+  assert.equal(closeInlaw(-1, 'M'), '인척 조카');
 
   for (const generationDelta of [-3, -1, 0, 1, 3]) {
     for (const terminalGender of ['M', 'F', null]) {
@@ -110,7 +110,7 @@ test('genericFallback never renders "0촌" — chon 0 in-laws drop the numeral',
 test('genericFallback falls back to gender-neutral forms when no gendered hop anchors the path', () => {
   assert.equal(
     genericFallback({ chon: 0, generationDelta: 0, relationClass: 'inlaw', terminalGender: null }),
-    '가까운 인척 형제자매'
+    '인척 형제자매'
   );
   assert.equal(
     genericFallback({ chon: 4, generationDelta: 2, relationClass: 'blood', terminalGender: null }),

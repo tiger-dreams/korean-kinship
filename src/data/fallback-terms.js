@@ -51,16 +51,20 @@ function baseTerm(generationDelta, terminalGender) {
 /**
  * Last-resort label for a path with no Tier-1 or Tier-2 entry.
  *
- * `chon: 0` means "close family, no numeral" in this codebase's convention (the golden
- * entries with chon 0 — 장인어른, 며느리, 동서 — never carry a number), so the numeral
- * is omitted entirely rather than rendered as a nonsensical "0촌".
+ * `chon: 0` means "no numeral" in this codebase's convention (the golden entries with
+ * chon 0 — 장인어른, 며느리, 동서 — never carry a number), so the numeral is omitted
+ * entirely rather than rendered as a nonsensical "0촌". Note this does NOT mean the
+ * relation is necessarily close — the chon-cutoff rule in resolve.js also assigns
+ * chon: 0 to any relation reached past the first spouse hop, including genuinely
+ * distant ones (e.g. an uncle-by-marriage's own sibling's child) — so the label omits
+ * the numeral but must not claim closeness either.
  */
 export function genericFallback({ chon, generationDelta, relationClass, terminalGender }) {
   const base = baseTerm(generationDelta, terminalGender);
   const numeral = chon > 0 ? `${chon}촌 ` : '';
 
   if (relationClass === 'inlaw') {
-    return chon > 0 ? `인척 ${numeral}${base}` : `가까운 인척 ${base}`;
+    return `인척 ${numeral}${base}`;
   }
   return `${numeral}${base}`;
 }
