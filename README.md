@@ -165,8 +165,8 @@ Korean family-tree app, validated against actual usage. See
 - A dedicated sweep asserting no relation path ever resolves to an `undefined` or
   empty label, across every golden path plus a broad set of fallback-path
   combinations.
-- The compositional chon-cutoff rule independently re-verified against all 45
-  spouse-containing golden entries.
+- The compositional fallback's chon arithmetic (plain edge-sum, verified by hand
+  against a manual review) covering paths outside the golden table.
 
 CI (see badge above) runs this suite on every push, on Node 18 and 20 — the badge
 reflects the actual current state of `main`, not a claim in this README. Separately,
@@ -180,10 +180,13 @@ For the ~145 most common relationships, it is exactly a lookup table — that's 
 and it's returned verbatim because it encodes real, occasionally non-obvious Korean
 usage conventions (for example: your sibling's spouse and your spouse's parents are
 conventionally given `chon: 0`, "just family," while your uncle's wife keeps your
-uncle's own `chon: 3` — these aren't derivable from one clean formula). For anything
-past that table, `resolve()` falls back to a compositional algorithm that computes
-촌수 and blood/in-law class from the path directly, so arbitrarily deep or unusual
-relationship chains still get a sensible answer instead of an error.
+uncle's own `chon: 3` — these aren't derivable from one clean formula, they're curated
+per entry). For anything past that table, `resolve()` falls back to a compositional
+algorithm that computes 촌수 as a plain edge sum and blood/in-law class from the path
+directly — it does not try to re-derive the golden table's "no number for close
+in-laws" convention (an earlier version tried, and silently mis-scored real 4th-degree
+relatives as chon 0), so arbitrarily deep or unusual relationship chains still get an
+arithmetically correct answer instead of an error or a guessed zero.
 
 ## License
 
