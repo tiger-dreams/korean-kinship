@@ -1,15 +1,20 @@
 {
   "name": "@jeongpd/korean-kinship",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Resolve any Korean family-relationship path to its correct kinship term, reverse term, and 촌수 (degree of kinship) — including in-laws and 사돈.",
   "type": "module",
   "main": "./cjs/index.cjs",
   "types": "./types/index.d.ts",
   "exports": {
     ".": {
-      "types": "./types/index.d.ts",
-      "import": "./src/index.js",
-      "require": "./cjs/index.cjs"
+      "import": {
+        "types": "./types/index.d.ts",
+        "default": "./src/index.js"
+      },
+      "require": {
+        "types": "./types/index.d.cts",
+        "default": "./cjs/index.cjs"
+      }
     }
   },
   "scripts": {

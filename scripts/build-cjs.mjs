@@ -94,3 +94,6 @@ for (const file of walk(SRC)) {
   fs.writeFileSync(target, transform(fs.readFileSync(file, 'utf8'), `src/${rel}`));
   console.log(`wrote ${path.relative(ROOT, target)}`);
 }
+
+// TypeScript treats .d.ts as ESM in this package; CJS consumers need a .d.cts.
+fs.copyFileSync(path.join(ROOT, 'types/index.d.ts'), path.join(ROOT, 'types/index.d.cts'));
