@@ -1,6 +1,8 @@
 import { PRIMITIVES, isValidRelationId } from './primitives.js';
 import { GOLDEN_TERMS } from './data/golden-terms.js';
 import { FALLBACK_TERMS, genericFallback } from './data/fallback-terms.js';
+import { addressLabelFor, referenceLabelFor } from './address.js';
+import { detectSide } from './side.js';
 
 function assertValidPath(path) {
   if (!Array.isArray(path) || path.length === 0) {
@@ -17,6 +19,48 @@ function pickBySelfGender(record, selfGender) {
   if (selfGender === 'F' && record.F !== undefined) return record.F;
   if (selfGender === 'M' && record.M !== undefined) return record.M;
   return record.M ?? record.F;
+}
+
+const SIBLING_IDS = new Set(['olderBro', 'olderSis', 'youngerBro', 'youngerSis']);
+const CHILD_IDS = new Set(['son', 'daughter']);
+
+// Collapse hops that provably describe the same person as a shorter path, so
+// lookups and chon arithmetic see the relation the user actually meant:
+//   - Adjacent spouse pairs cancel: your spouse's spouse is you
+//     (spouse.spouse → [], spouse.spouse.spouse → spouse).
+//   - A sibling hop followed by a parent hop drops the sibling: your sibling's
+//     parent is your parent (olderBro.father → father, and the same inside any
+//     longer chain, e.g. spouse.olderBro.father → spouse.father).
+//   - A child hop followed by a sibling hop drops to that child, gendered by
+//     the sibling hop: your child's sibling is your child
+//     (son.olderSis → daughter, daughter.youngerBro → son).
+// These are equivalences of the relationship graph itself, not guesses about
+// terms — and they are deliberately narrow. Ambiguous collapses are NOT done:
+// father.spouse (your mother, or a stepmother) and spouse.son (a stepchild, or
+// a previous marriage's child) stay as written and fall through to the generic
+// tier. Verified by test: normalizePath() leaves every one of the 145 golden
+// keys unchanged, so no golden lookup can ever be shadowed by this.
+export function normalizePath(path) {
+  const stack = [];
+  for (const id of path) {
+    const top = stack.length > 0 ? stack[stack.length - 1] : undefined;
+    if (id === 'spouse' && top === 'spouse') {
+      stack.pop();
+      continue;
+    }
+    if ((id === 'father' || id === 'mother') && SIBLING_IDS.has(top)) {
+      stack.pop();
+      stack.push(id);
+      continue;
+    }
+    if (SIBLING_IDS.has(id) && CHILD_IDS.has(top)) {
+      stack.pop();
+      stack.push(id === 'olderBro' || id === 'youngerBro' ? 'son' : 'daughter');
+      continue;
+    }
+    stack.push(id);
+  }
+  return stack;
 }
 
 // Exported for the compositional-rule tests only — not re-exported from src/index.js,
@@ -66,25 +110,43 @@ export function walkPath(path) {
   return { generationDelta, relationClass, olderYounger, chon: chonEdges, terminalGender };
 }
 
-// The descriptor key deliberately omits 친가/외가/처가/시가 `side`. Detecting it
-// correctly means finding the first hop that branches off the direct blood line (and
-// 처가 vs 시가 depends on opts.selfGender) — the previous implementation instead took
-// any father/mother hop at any position, which mis-tagged 사돈 paths like
-// son.spouse.father as 'paternal'. FALLBACK_TERMS is empty, so no entry needs side
-// yet; add it here, correctly, alongside the first Tier-2 entry that actually keys on it.
-function descriptorKey({ generationDelta, relationClass, olderYounger }) {
-  return [generationDelta, relationClass, olderYounger ?? '-'].join('|');
+function withAddressAndSide(result, label, path, selfGender) {
+  return {
+    ...result,
+    addressLabel: addressLabelFor(label),
+    referenceLabel: referenceLabelFor(label),
+    side: detectSide(path, selfGender),
+  };
 }
 
 export function resolve(path, opts = {}) {
   assertValidPath(path);
   const selfGender = opts.selfGender;
+  // Lookups run on the normalized path; result.path still echoes the caller's
+  // original input, as documented.
+  const normalized = normalizePath(path);
 
-  const exact = GOLDEN_TERMS[path.join('.')];
-  if (exact) {
+  if (normalized.length === 0) {
+    // Only spouse hops, in pairs: the path lands back on the speaker themself.
     return {
       path: [...path],
-      label: pickBySelfGender(exact, selfGender),
+      label: '본인',
+      addressLabel: '본인',
+      referenceLabel: '본인',
+      reverseLabel: '본인',
+      chon: 0,
+      relationClass: 'blood',
+      side: undefined,
+      source: 'self',
+    };
+  }
+
+  const exact = GOLDEN_TERMS[normalized.join('.')];
+  if (exact) {
+    const label = pickBySelfGender(exact, selfGender);
+    return withAddressAndSide({
+      path: [...path],
+      label,
       reverseLabel: exact.rev_M !== undefined
         ? pickBySelfGender({ M: exact.rev_M, F: exact.rev_F }, selfGender)
         : undefined,
@@ -97,32 +159,35 @@ export function resolve(path, opts = {}) {
       note: exact.note,
       // Golden entries don't record it, but the same rule the compositional path uses
       // applies: any spouse hop anywhere in the chain makes it an in-law relation.
-      relationClass: path.includes('spouse') ? 'inlaw' : 'blood',
+      relationClass: normalized.includes('spouse') ? 'inlaw' : 'blood',
       source: 'golden',
-    };
+    }, label, normalized, selfGender);
   }
 
-  const descriptor = walkPath(path);
-  const key = descriptorKey(descriptor);
-  const fallback = FALLBACK_TERMS[key];
+  const fallback = FALLBACK_TERMS[normalized.join('.')];
   if (fallback) {
-    return {
+    const descriptor = walkPath(normalized);
+    const label = pickBySelfGender(fallback, selfGender);
+    return withAddressAndSide({
       path: [...path],
-      label: pickBySelfGender(fallback, selfGender),
+      label,
       reverseLabel: fallback.rev_M !== undefined
         ? pickBySelfGender({ M: fallback.rev_M, F: fallback.rev_F }, selfGender)
         : undefined,
       chon: descriptor.chon,
+      note: fallback.note,
       relationClass: descriptor.relationClass,
       source: 'fallback-table',
-    };
+    }, label, normalized, selfGender);
   }
 
-  return {
+  const descriptor = walkPath(normalized);
+  const label = genericFallback(descriptor);
+  return withAddressAndSide({
     path: [...path],
-    label: genericFallback(descriptor),
+    label,
     chon: descriptor.chon,
     relationClass: descriptor.relationClass,
     source: 'generic',
-  };
+  }, label, normalized, selfGender);
 }
