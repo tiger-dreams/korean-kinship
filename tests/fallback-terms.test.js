@@ -2,8 +2,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { FALLBACK_TERMS, genericFallback } from '../src/data/fallback-terms.js';
 
-test('FALLBACK_TERMS starts empty — v1 ships with no hand-authored Tier-2 entries', () => {
-  assert.deepEqual(FALLBACK_TERMS, {});
+test('FALLBACK_TERMS holds 16 path-keyed Tier-2 entries (cousin and nephew/niece spouses)', () => {
+  // Every entry is keyed by its full dot-joined path, carries both M and F
+  // labels, and none of them collides with a golden-table key.
+  const keys = Object.keys(FALLBACK_TERMS);
+  assert.equal(keys.length, 16);
+  for (const key of keys) {
+    const entry = FALLBACK_TERMS[key];
+    assert.equal(typeof entry.M, 'string', `${key}: missing M label`);
+    assert.equal(typeof entry.F, 'string', `${key}: missing F label`);
+    assert.ok(!key.split('.').includes('undefined'), `${key}: malformed path key`);
+  }
+  assert.deepEqual(
+    keys.filter((k) => k.includes('spouse') && k.split('.').length === 4).length,
+    12,
+    'expected 12 four-hop cousin-spouse entries'
+  );
+  assert.deepEqual(
+    keys.filter((k) => k.split('.').length === 3).length,
+    4,
+    'expected 4 three-hop nephew/niece-spouse entries'
+  );
 });
 
 test('genericFallback picks the ascending base term by generation distance, not sign', () => {

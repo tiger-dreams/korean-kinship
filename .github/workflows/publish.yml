@@ -1,0 +1,63 @@
+name: Publish npm
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify version and release lineage
+        run: |
+          bash scripts/check-release-tag.sh "$GITHUB_REF"
+          git merge-base --is-ancestor HEAD origin/main
+      - run: npm ci
+      - run: npm test
+      - name: Build and verify package
+        run: |
+          npm run build
+          git diff --exit-code -- cjs/ types/
+          test -z "$(git ls-files --others --exclude-standard -- cjs/ types/)"
+          mkdir "$RUNNER_TEMP/npm-release"
+          npm pack --pack-destination "$RUNNER_TEMP/npm-release"
+          version=$(node -p 'require("./package.json").version')
+          bash scripts/check-package.sh "$RUNNER_TEMP/npm-release/jeongpd-korean-kinship-$version.tgz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-npm-package
+          path: ${{ runner.temp }}/npm-release/*.tgz
+          if-no-files-found: error
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: verified-npm-package
+          path: ${{ runner.temp }}/npm-release
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Publish verified package
+        run: npm publish "$RUNNER_TEMP/npm-release/jeongpd-korean-kinship-${GITHUB_REF_NAME#v}.tgz" --access public

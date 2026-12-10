@@ -2,30 +2,70 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>korean-kinship demo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한국 호칭 계산기 — @jeongpd/korean-kinship 데모</title>
 <style>
-  body { font-family: -apple-system, sans-serif; max-width: 480px; margin: 48px auto; padding: 0 16px; }
-  .chip { display: inline-block; background: #eee; border-radius: 12px; padding: 4px 10px; margin: 2px; cursor: pointer; }
-  #result { font-size: 1.4em; margin-top: 16px; min-height: 1.4em; }
-  select { font-size: 1em; padding: 6px; }
+  :root { color-scheme: light dark; }
+  body { font-family: -apple-system, "Segoe UI", "Noto Sans KR", sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; line-height: 1.6; }
+  h1 { font-size: 1.4rem; margin-bottom: 0.25rem; }
+  .sub { color: #666; margin-top: 0; }
+  select, button { font: inherit; padding: 0.35rem 0.6rem; border-radius: 6px; border: 1px solid #999; background: transparent; }
+  button { cursor: pointer; }
+  .row { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; margin: 0.75rem 0; }
+  .chip { display: inline-block; padding: 0.2rem 0.6rem; margin: 0.15rem; border: 1px solid #888; border-radius: 999px; cursor: pointer; }
+  .chip:hover { background: #eee; }
+  @media (prefers-color-scheme: dark) { .chip:hover { background: #333; } }
+  #result { border: 1px solid #999; border-radius: 8px; padding: 1rem; margin-top: 1rem; }
+  #result .label { font-size: 1.6rem; font-weight: 700; }
+  #result dl { display: grid; grid-template-columns: auto 1fr; gap: 0.15rem 1rem; margin: 0.75rem 0 0; }
+  #result dt { color: #666; }
+  #result dd { margin: 0; }
+  .badge { display: inline-block; font-size: 0.8rem; padding: 0.1rem 0.5rem; border-radius: 999px; border: 1px solid #888; }
+  .examples button { font-size: 0.85rem; }
+  .hint { color: #666; font-size: 0.85rem; }
 </style>
 </head>
 <body>
-  <h1>korean-kinship</h1>
-  <p>관계를 이어서 선택하면 정확한 호칭과 촌수를 계산합니다.</p>
-  <div>
-    나는
+<h1>한국 호칭 계산기</h1>
+<p class="sub">관계 경로를 이어 붙이면 올바른 호칭, 역호칭, 촌수를 알려줍니다.
+  <code>@jeongpd/korean-kinship</code>의 브라우저 데모입니다.</p>
+
+<div class="row">
+  <label>본인 성별
     <select id="self-gender">
       <option value="M">남성</option>
       <option value="F">여성</option>
     </select>
-    이고
-  </div>
-  <div id="chain"></div>
-  <select id="add-relation">
-    <option value="">+ 관계 추가</option>
-  </select>
-  <div id="result"></div>
-  <script type="module" src="./demo.js"></script>
+  </label>
+  <label>관계 추가
+    <select id="add-relation">
+      <option value="">선택…</option>
+    </select>
+  </label>
+</div>
+
+<p class="hint">칩을 클릭하면 그 지점까지의 경로가 남습니다. 예: 아버지 → 형/오빠 → 배우자 = 큰어머니</p>
+<div id="chain"></div>
+
+<div id="result">관계를 추가해 보세요.</div>
+
+<div class="row">
+  <button id="copy-result" type="button">결과 복사</button>
+  <button id="reset" type="button">초기화</button>
+</div>
+
+<div class="row examples" id="examples">
+  <span>예시:</span>
+  <button type="button" data-path="father,olderBro,spouse">큰어머니</button>
+  <button type="button" data-path="mother,olderSis,spouse">이모부</button>
+  <button type="button" data-path="spouse,father">장인어른 / 시아버지</button>
+  <button type="button" data-path="son,spouse,father">사돈어른</button>
+  <button type="button" data-path="spouse,spouse">본인</button>
+</div>
+
+<p class="hint">npm: <code>npm install @jeongpd/korean-kinship</code> ·
+  <a href="https://github.com/tiger-dreams/korean-kinship">GitHub</a></p>
+
+<script type="module" src="./demo.js"></script>
 </body>
 </html>
